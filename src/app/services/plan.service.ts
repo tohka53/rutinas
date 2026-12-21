@@ -1,6 +1,7 @@
 import { Injectable, computed, signal, inject, effect } from '@angular/core';
 import { SEMANAS, INICIO_PLAN, type Semana } from '../data/plan.data';
-import { SEMANA_BASE, type DiaBase } from '../data/sesiones.data';
+import type { DiaBase } from '../data/sesiones.data';
+import { diasDe, esViaje } from '../data/viaje.data';
 import { CARRERAS, type Carrera } from '../data/carreras.data';
 import { TIPOS_DIA, MENUS } from '../data/nutricion.data';
 import { StorageService } from './storage.service';
@@ -114,9 +115,10 @@ export class PlanService {
     return wd === 0 ? 7 : wd;
   });
 
-  readonly diaBaseHoy = computed<DiaBase>(
-    () => SEMANA_BASE.find(d => d.dow === this.diaSemana()) ?? SEMANA_BASE[0]
-  );
+  readonly diaBaseHoy = computed<DiaBase>(() => {
+    const dias = diasDe(this.semanaActual().n);
+    return dias.find(d => d.dow === this.diaSemana()) ?? dias[0];
+  });
 
   readonly macrosHoy = computed(() => TIPOS_DIA[this.diaBaseHoy().tipoDia]);
   readonly menuHoy = computed(() => MENUS[this.diaBaseHoy().tipoDia]);
@@ -137,8 +139,9 @@ export class PlanService {
 
   /** Sustituye los marcadores de la sesión larga por lo que toca esta semana. */
   sesionesDelDia(dow: number, semana: Semana) {
-    const base = SEMANA_BASE.find(d => d.dow === dow);
+    const base = diasDe(semana.n).find(d => d.dow === dow);
     if (!base) return [];
+    if (esViaje(semana.n)) return base.sesiones;
     return base.sesiones.map(s => {
       if (dow === 6 && s.disciplina === 'nado') {
         return { ...s, titulo: `Natación larga — ${semana.nadoLargo}` };

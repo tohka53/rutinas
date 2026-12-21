@@ -1,5 +1,5 @@
 import type { Semana } from './plan.data';
-import { SEMANA_BASE } from './sesiones.data';
+import { diasDe, esViaje } from './viaje.data';
 
 /**
  * Cuánto volumen le toca a cada sesión dentro de la semana.
@@ -36,17 +36,17 @@ function primerNumero(texto: string): number | null {
 
 interface Ref { dow: number; indice: number; min: number; }
 
-/** Todas las sesiones de la semana base, aplanadas y con su duración. */
-function sesiones(): Ref[] {
+/** Todas las sesiones de una semana, aplanadas y con su duración. */
+function sesiones(n: number): Ref[] {
   const out: Ref[] = [];
-  for (const d of SEMANA_BASE) {
+  for (const d of diasDe(n)) {
     d.sesiones.forEach((s, indice) => out.push({ dow: d.dow, indice, min: s.min }));
   }
   return out;
 }
 
-function esDisciplina(dow: number, indice: number, disciplinas: string[]): boolean {
-  const s = SEMANA_BASE.find(d => d.dow === dow)?.sesiones[indice];
+function esDisciplina(n: number, dow: number, indice: number, disciplinas: string[]): boolean {
+  const s = diasDe(n).find(d => d.dow === dow)?.sesiones[indice];
   return !!s && disciplinas.includes(s.disciplina);
 }
 
@@ -84,28 +84,33 @@ function repartir(
   return out;
 }
 
-function buscar(dow: number, disciplinas: string[]): Ref | null {
-  const dia = SEMANA_BASE.find(d => d.dow === dow);
+function buscar(n: number, dow: number, disciplinas: string[]): Ref | null {
+  const dia = diasDe(n).find(d => d.dow === dow);
   if (!dia) return null;
   const indice = dia.sesiones.findIndex(s => disciplinas.includes(s.disciplina));
   return indice < 0 ? null : { dow, indice, min: dia.sesiones[indice].min };
 }
 
 export function volumenPorSesion(semana: Semana): Map<string, VolumenSesion> {
-  const todas = sesiones();
-  const deNado = todas.filter(r => esDisciplina(r.dow, r.indice, ['nado']));
-  const deBici = todas.filter(r => esDisciplina(r.dow, r.indice, ['bici']));
+  const n = semana.n;
+  const todas = sesiones(n);
+  const deNado = todas.filter(r => esDisciplina(n, r.dow, r.indice, ['nado']));
+  const deBici = todas.filter(r => esDisciplina(n, r.dow, r.indice, ['bici']));
   // El brick es carrera: en Strava es un trote, y en el plan cuenta como tal.
-  const deCorre = todas.filter(r => esDisciplina(r.dow, r.indice, ['corre', 'brick']));
+  const deCorre = todas.filter(r => esDisciplina(n, r.dow, r.indice, ['corre', 'brick']));
 
   // En semana de carrera la larga no es el trote del viernes: es la carrera del
   // domingo. `sesionesDelDia` hace el mismo cambio con el título.
   const esCarrera = (semana.correLarga ?? '').startsWith('CARRERA');
-  const largaCorre = esCarrera ? buscar(7, ['brick']) : buscar(5, ['corre']);
+  const largaCorre = esCarrera ? buscar(n, 7, ['brick']) : buscar(n, 5, ['corre']);
 
-  const nado = repartir(semana.nadoM, deNado, buscar(6, ['nado']), primerNumero(semana.nadoLargo));
-  const bici = repartir(semana.biciKm, deBici, buscar(7, ['bici']), primerNumero(semana.biciLarga));
-  const corre = repartir(semana.correKm, deCorre, largaCorre, primerNumero(semana.correLarga));
+  // En el viaje todo se pide en minutos: no hay larga fija, va proporcional.
+  const viaje = esViaje(n);
+  const larga = (r: Ref | null) => (viaje ? null : r);
+
+  const nado = repartir(semana.nadoM, deNado, larga(buscar(n, 6, ['nado'])), primerNumero(semana.nadoLargo));
+  const bici = repartir(semana.biciKm, deBici, larga(buscar(n, 7, ['bici'])), primerNumero(semana.biciLarga));
+  const corre = repartir(semana.correKm, deCorre, larga(largaCorre), primerNumero(semana.correLarga));
 
   // Las horas se reparten a prorrata de la duración de cada sesión. Es una
   // proporción, no la duración real: la suma de los minutos de la semana base

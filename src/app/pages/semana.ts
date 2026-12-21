@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PlanService, fechaCorta } from '../services/plan.service';
 import { StorageService } from '../services/storage.service';
-import { SEMANA_BASE } from '../data/sesiones.data';
+import { diasDe, esViaje } from '../data/viaje.data';
 import { volumenPorSesion, sumar, etiquetaVolumen, claveSesion } from '../data/volumen';
 import { totalizar, pct as porcentaje } from '../data/cumplimiento';
 import { resumen, ETIQUETA_CAMPO, PASO_MIN, PASO_MAX, TECHO_FACTOR } from '../data/adaptacion';
@@ -25,11 +25,13 @@ import { TIPOS_DIA } from '../data/nutricion.data';
         {{ algoHecho() ? 'Lo que falta esta semana' : 'Lo que pide esta semana' }}
       </p>
       <div class="grid g4">
-        <div class="stat">
-          <span class="n">{{ falta().nadoM | number }}</span>
-          <span class="l">m nado</span>
-          @if (algoHecho()) { <span class="de">de {{ sem().nadoM | number }}</span> }
-        </div>
+        @if (sem().nadoM) {
+          <div class="stat">
+            <span class="n">{{ falta().nadoM | number }}</span>
+            <span class="l">m nado</span>
+            @if (algoHecho()) { <span class="de">de {{ sem().nadoM | number }}</span> }
+          </div>
+        }
         <div class="stat">
           <span class="n">{{ falta().biciKm }}</span>
           <span class="l">km bici</span>
@@ -173,6 +175,9 @@ import { TIPOS_DIA } from '../data/nutricion.data';
 
         @if (d.todoHecho) {
           <p class="listo">Nada pendiente hoy.</p>
+        }
+        @if (!d.sesiones.length) {
+          <p class="muted" style="margin:.5rem 0 0">Descanso. {{ d.descanso }}</p>
         }
 
         @for (s of d.pendientes; track s.i) {
@@ -334,7 +339,8 @@ export class SemanaPage {
   dias = computed(() => {
     const fechas = this.plan.fechasSemana();
     const s = this.sem();
-    return SEMANA_BASE.map((d, i) => {
+    const viaje = esViaje(s.n);
+    return diasDe(s.n).map((d, i) => {
       const fecha = fechas[i];
       // `i` original se conserva en cada sesión: es la clave con la que se
       // guarda el marcado, y no puede cambiar al separar hechas de pendientes.
@@ -347,9 +353,9 @@ export class SemanaPage {
       return {
         ...d, fecha, sesiones, hechas, pendientes,
         todoHecho: sesiones.length > 0 && pendientes.length === 0,
-        crossfit: d.sesiones.some(x => x.disciplina === 'fuerza'),
+        crossfit: !viaje && d.sesiones.some(x => x.disciplina === 'fuerza'),
         // El WOD del box, ya acomodado contra el plan. Vive en rutina_wod.
-        wod: (this.store.estado().wods[fecha] ?? '').trim(),
+        wod: viaje ? '' : (this.store.estado().wods[fecha] ?? '').trim(),
       };
     });
   });
@@ -439,7 +445,7 @@ export class SemanaPage {
       fila('Carrera (km)', t.correKm, s.correKm),
       fila('Sesiones de fuerza', t.sesionesFuerza, s.crossfitDias),
       fila('Horas totales', t.horas, s.horas),
-    ];
+    ].filter(f => f.plan || f.real);
   });
 
   total = computed(() => this.dias().reduce((a, d) => a + d.sesiones.length, 0));
