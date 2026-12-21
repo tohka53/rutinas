@@ -1,7 +1,7 @@
 import { Component, inject, computed } from '@angular/core';
 import { PlanService, fechaCorta } from '../services/plan.service';
 import { StorageService } from '../services/storage.service';
-import { SEMANA_BASE } from '../data/sesiones.data';
+import { diasDe, esViaje } from '../data/viaje.data';
 import { TIPOS_DIA } from '../data/nutricion.data';
 import { volumenPorSesion, etiquetaVolumen, claveSesion } from '../data/volumen';
 import { miles } from '../data/rendimiento';
@@ -58,9 +58,11 @@ interface Cambio {
         <p class="foco">{{ sem()!.foco }}</p>
 
         <div class="grid g4 metas">
-          <div class="stat">
-            <span class="n">{{ miles(sem()!.nadoM) }}</span><span class="l">m de nado</span>
-          </div>
+          @if (sem()!.nadoM) {
+            <div class="stat">
+              <span class="n">{{ miles(sem()!.nadoM) }}</span><span class="l">m de nado</span>
+            </div>
+          }
           <div class="stat">
             <span class="n">{{ sem()!.biciKm }}</span><span class="l">km de bici</span>
           </div>
@@ -116,7 +118,7 @@ interface Cambio {
             </div>
 
             @if (!d.sesiones.length) {
-              <p class="dim vacio">Descanso.</p>
+              <p class="dim vacio">Descanso. {{ d.descanso }}</p>
             } @else {
               @for (s of d.sesiones; track s.i) {
                 <div class="ses">
@@ -141,7 +143,9 @@ interface Cambio {
       <!-- ------------------------------------------------------ los WOD -->
       <div class="card">
         <h2>WOD del box</h2>
-        @if (diasConWod() === 0) {
+        @if (viaje()) {
+          <p class="vacio">Semana de viaje: las pesas de cada día ya reemplazan al box.</p>
+        } @else if (diasConWod() === 0) {
           <p class="vacio">
             Todavía no hay ninguno cargado para esta semana.
           </p>
@@ -216,6 +220,7 @@ export class ProximaPage {
 
   readonly sem = this.plan.semanaProxima;
   private actual = this.plan.semanaActual;
+  readonly viaje = computed(() => esViaje(this.sem()?.n ?? 0));
 
   readonly faltanDias = computed(() => {
     const s = this.sem();
@@ -236,12 +241,13 @@ export class ProximaPage {
     const fechas = this.plan.fechasDe(s);
     const vols = this.volumenes();
     const wods = this.store.estado().wods;
-    return SEMANA_BASE.map((d, i) => {
+    const viaje = esViaje(s.n);
+    return diasDe(s.n).map((d, i) => {
       const fecha = fechas[i];
       const sesiones = this.plan.sesionesDelDia(d.dow, s)
         .map((x, i2) => ({ ...x, i: i2, vol: etiquetaVolumen(vols.get(claveSesion(d.dow, i2))) }))
         .filter(x => x.disciplina !== 'descanso');
-      return { ...d, fecha, sesiones, wod: (wods[fecha] ?? '').trim() };
+      return { ...d, fecha, sesiones, wod: viaje ? '' : (wods[fecha] ?? '').trim() };
     });
   });
 
@@ -253,7 +259,7 @@ export class ProximaPage {
     const a = this.actual(), p = this.sem();
     if (!p) return [];
     const pct = (x: number, y: number) => x === 0 ? null : Math.round(((y - x) / x) * 100);
-    return [
+    const cambios: Cambio[] = [
       { clave: 'nado', etiqueta: 'Natación', actual: miles(a.nadoM) + ' m',
         proxima: miles(p.nadoM) + ' m', pct: pct(a.nadoM, p.nadoM) },
       { clave: 'bici', etiqueta: 'Bici', actual: a.biciKm + ' km',
@@ -263,6 +269,7 @@ export class ProximaPage {
       { clave: 'horas', etiqueta: 'Horas', actual: a.horas + ' h',
         proxima: p.horas + ' h', pct: pct(a.horas, p.horas) },
     ];
+    return cambios.filter(c => c.clave !== 'nado' || a.nadoM || p.nadoM);
   });
 
   /**

@@ -145,6 +145,24 @@ for (n, fase, foco, nado, bici, corre, bl, cl, nl, cf, dl, race) in S:
     _R.append((n, fase, foco, nado2, bici2, corre, bl, cl, nl2, cf, dl, race))
 S = _R
 
+# ---------------------------------------------------------------------------
+#  Bloque de viaje, 21 dic 2026 → 10 ene 2027 (S16-S18)
+#
+#  Sin box, sin pileta y sin bici de ruta: bici de spinning, banda y pesas. Las
+#  sesiones estan en src/app/data/viaje.data.ts. Aca van los totales, que salen
+#  de sus minutos: bici a 18 km/h, trote a 8:00/km. Van como descarga para que
+#  el ajuste automatico no los toque ni aprenda de ellos.
+#  n: fase, foco, min de bici, min de trote, min totales, dias de pesas, textos
+# ---------------------------------------------------------------------------
+VIAJE = {
+ 16: ("Viaje","Pesas, spinning y banda. La clave es el trote de 60' del domingo",80,85,320,4,"40' de spinning","60' por pulso"),
+ 17: ("Viaje","Semana del 10K del viernes 1 de enero",70,140,240,1,"30' de spinning","10 km el viernes"),
+ 18: ("Viaje","Última semana de viaje: el lunes 11 vuelve lo normal",80,65,310,4,"40' de spinning","40' por pulso"),
+}
+S = [(n, *VIAJE[n][:2], 0, int(VIAJE[n][2] * SPINNING_KM / 60), round(VIAJE[n][3] / 8, 1),
+      VIAJE[n][6], VIAJE[n][7], "sin pileta", VIAJE[n][5], 1, None) if n in VIAJE else x
+     for x in S for n in [x[0]]]
+
 
 PESOS = {
  1:126.0, 2:125.2, 3:124.4, 4:123.8, 5:123.0, 6:122.2, 7:121.4, 8:120.8, 9:120.0,
@@ -197,6 +215,7 @@ for (n, fase, foco, nado, bici, corre, bl, cl, nl, cf, dl, race) in S:
     # ruta a ~25 km/h. Contar los 36 km indoor a 25 km/h subestimaba el tiempo.
     ruta = max(0, bici - CLASES * SPINNING_KM)
     h = nado/100*140/3600 + ruta/25 + CLASES + corre*(7*60+45)/3600 + cf*50/60
+    if n in VIAJE: h = VIAJE[n][4] / 60
     horas_todas.append(h)
     kg = PESOS[n]
     w(f"  {{ n: {n}, inicio: {esc(ini.isoformat())}, fin: {esc(fin.isoformat())}, "
@@ -252,9 +271,9 @@ print("OK: estructura de descargas correcta")
 s1 = S[0]
 assert s1[8] == "3000 m", f"S1 deberia pedir 3,000 m de nado largo, pide {s1[8]}"
 assert s1[4] == 30 + SPINNING_KM * CLASES, f"S1 bici deberia ser 66, es {s1[4]}"
-assert max(_num(x[8]) for x in S) <= TECHO_NADO, "alguna larga se paso del techo"
+assert max(_num(x[8]) or 0 for x in S) <= TECHO_NADO, "alguna larga se paso del techo"
 for x in S:
-    if x[11]: continue
+    if x[11] or x[0] in VIAJE: continue
     lk = _num(x[6])
     if lk is not None:
         assert x[4] == int(lk) + SPINNING_KM * CLASES, f"S{x[0]}: bici no cuadra con larga + spinning"

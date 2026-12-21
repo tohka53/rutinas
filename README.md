@@ -144,6 +144,7 @@ src/app/
 │   ├── comidas.ts          # normaliza los 4 menús para poder mezclarlos
 │   ├── cumplimiento.ts     # veredicto de cada día contra el plan
 │   ├── sesiones.data.ts    # biblioteca de sesiones y estructura semanal
+│   ├── viaje.data.ts       # S16-S18: semanas de viaje, reemplazan a la estructura semanal
 │   └── carreras.data.ts    # carreras, proyecciones y punto de decisión
 ├── services/
 │   ├── plan.service.ts     # qué semana/día es hoy, cuentas regresivas
@@ -166,6 +167,7 @@ node scripts/probar-api.mjs      # /api/datos contra un PostgREST simulado
 node scripts/probar-strava.mjs   # OAuth, refresco y sync contra Strava simulada
 node scripts/probar-volumen.mjs     # el reparto de volumen cuadra en las 60 semanas
 node scripts/probar-adaptacion.mjs  # el plan sube cuando toca, y los frenos aguantan
+node scripts/probar-viaje.mjs       # S16-S18 sin pileta ni ruta, y los totales cuadran
 ```
 
 Las dos levantan servidores de mentira en localhost: no tocan Supabase ni Strava

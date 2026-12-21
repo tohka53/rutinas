@@ -17,7 +17,7 @@ const SALIDA = join(RAIZ, '.tmp-volumen.mjs');
 await writeFile(ENTRADA, `
 export { volumenPorSesion, sumar, etiquetaVolumen, claveSesion } from './src/app/data/volumen';
 export { SEMANAS } from './src/app/data/plan.data';
-export { SEMANA_BASE } from './src/app/data/sesiones.data';
+export { diasDe } from './src/app/data/viaje.data';
 `);
 await build({
   entryPoints: [ENTRADA], outfile: SALIDA, bundle: true,
@@ -26,7 +26,7 @@ await build({
 const m = await import(pathToFileURL(SALIDA).href);
 await rm(ENTRADA); await rm(SALIDA);
 
-const { volumenPorSesion, sumar, etiquetaVolumen, claveSesion, SEMANAS, SEMANA_BASE } = m;
+const { volumenPorSesion, sumar, etiquetaVolumen, claveSesion, SEMANAS, diasDe } = m;
 
 let f = 0;
 const ok = (n, c, x = '') => { if (!c) f++; console.log(`${c ? 'OK ' : 'X  '} ${n}${x ? ' — ' + x : ''}`); };
@@ -47,11 +47,11 @@ ok(`las partes suman el total en las ${SEMANAS.length} semanas`, malas.length ==
 
 // -------------------------------- 2. nunca reparte volumen a otra disciplina
 malas = [];
-const disciplinaDe = (dow, i) => SEMANA_BASE.find(d => d.dow === dow)?.sesiones[i]?.disciplina;
+const disciplinaDe = (n, dow, i) => diasDe(n).find(d => d.dow === dow)?.sesiones[i]?.disciplina;
 for (const s of SEMANAS) {
   for (const [k, v] of volumenPorSesion(s)) {
     const [dow, i] = k.split(':').map(Number);
-    const d = disciplinaDe(dow, i);
+    const d = disciplinaDe(s.n, dow, i);
     if (v.nadoM > 0 && d !== 'nado') malas.push(`S${s.n} ${k} (${d}) recibió nado`);
     if (v.biciKm > 0 && d !== 'bici') malas.push(`S${s.n} ${k} (${d}) recibió bici`);
     if (v.correKm > 0 && d !== 'corre' && d !== 'brick') malas.push(`S${s.n} ${k} (${d}) recibió carrera`);

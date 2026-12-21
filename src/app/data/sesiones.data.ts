@@ -14,6 +14,8 @@ export interface DiaBase {
   nombre: string;
   tipoDia: 'ligero' | 'medio' | 'fuerte' | 'grande';
   sesiones: Sesion[];
+  /** Qué decir cuando el día no lleva sesiones. */
+  descanso?: string;
 }
 
 /** Zonas de FC tomadas del perfil real de Strava de Miguel (fuente: MaxHeartRate). */

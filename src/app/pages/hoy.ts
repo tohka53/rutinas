@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { PlanService, fechaLarga } from '../services/plan.service';
 import { StorageService } from '../services/storage.service';
 import { REGLAS_CROSSFIT, PENDIENTES } from '../data/sesiones.data';
+import { SEMANAS } from '../data/plan.data';
+import { esViaje } from '../data/viaje.data';
 
 @Component({
   selector: 'p-hoy',
@@ -26,7 +28,7 @@ import { REGLAS_CROSSFIT, PENDIENTES } from '../data/sesiones.data';
           <span class="muted">{{ fechaLarga(plan.hoy()) }}</span>
         </div>
         <div class="derecha">
-          <span class="chip">Semana {{ sem().n }} / 26</span>
+          <span class="chip">Semana {{ sem().n }} / {{ totalSemanas }}</span>
           <span class="chip" [class.warn]="sem().descarga">{{ sem().fase }}</span>
         </div>
       </div>
@@ -59,6 +61,11 @@ import { REGLAS_CROSSFIT, PENDIENTES } from '../data/sesiones.data';
         </div>
         <ul class="pasos">@for (p of s.pasos; track $index) { <li>{{ p }}</li> }</ul>
         @if (s.nota) { <div class="nota">{{ s.nota }}</div> }
+      </div>
+    } @empty {
+      <div class="card">
+        <h3 style="margin:0">Descanso</h3>
+        @if (dia().descanso) { <p class="muted" style="margin:.3rem 0 0">{{ dia().descanso }}</p> }
       </div>
     }
 
@@ -114,12 +121,13 @@ export class HoyPage {
   private store = inject(StorageService);
   fechaLarga = fechaLarga;
   reglas = REGLAS_CROSSFIT;
+  totalSemanas = SEMANAS.length;
 
   sem = this.plan.semanaActual;
   dia = this.plan.diaBaseHoy;
   macros = this.plan.macrosHoy;
   sesiones = computed(() => this.plan.sesionesDelDia(this.plan.diaSemana(), this.sem()));
-  tieneCrossfit = computed(() => this.sesiones().some(s => s.disciplina === 'fuerza'));
+  tieneCrossfit = computed(() => !esViaje(this.sem().n) && this.sesiones().some(s => s.disciplina === 'fuerza'));
 
   pendientes = computed(() => {
     const n = this.sem().n;

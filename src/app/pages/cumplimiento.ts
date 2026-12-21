@@ -5,7 +5,7 @@ import { SEMANAS, INICIO_PLAN } from '../data/plan.data';
 import { StorageService } from '../services/storage.service';
 import { ApiService } from '../services/api.service';
 import { StravaService } from '../services/strava.service';
-import { SEMANA_BASE } from '../data/sesiones.data';
+import { diasDe } from '../data/viaje.data';
 import {
   evaluarDia, totalizar, pct, duracion, ICONO,
   ETIQUETA_VEREDICTO, COLOR_VEREDICTO, type Actividad,
@@ -357,7 +357,7 @@ export class CumplimientoPage {
     const s = this.sem();
     const acts = this.store.actividades();
     const hoy = this.plan.hoy();
-    return SEMANA_BASE.map((base, i) => {
+    return diasDe(s.n).map((base, i) => {
       const fecha = fechas[i];
       const planificadas = this.plan.sesionesDelDia(base.dow, s)
         .map(x => ({ disciplina: x.disciplina, titulo: x.titulo }));
@@ -414,7 +414,7 @@ export class CumplimientoPage {
       { etiqueta: 'Carrera (km)', hecho: t.correKm, objetivo: s.correKm, porc: pct(t.correKm, s.correKm) },
       { etiqueta: 'Sesiones de fuerza', hecho: t.sesionesFuerza, objetivo: s.crossfitDias, porc: pct(t.sesionesFuerza, s.crossfitDias) },
       { etiqueta: 'Horas totales', hecho: t.horas, objetivo: s.horas, porc: pct(t.horas, s.horas) },
-    ];
+    ].filter(f => f.objetivo || f.hecho);
   });
 
   alternarDescanso(fecha: string) {

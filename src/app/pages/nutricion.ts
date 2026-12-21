@@ -4,6 +4,7 @@ import { DecimalPipe } from '@angular/common';
 import { PlanService } from '../services/plan.service';
 import { StorageService } from '../services/storage.service';
 import { TIPOS_DIA, MENUS, ALIMENTOS, ANTROPOMETRIA, TDEE_POR_DIA } from '../data/nutricion.data';
+import { diasDe, esViaje } from '../data/viaje.data';
 import { TIEMPOS, OPCIONES, sumar } from '../data/comidas';
 
 @Component({
@@ -105,7 +106,7 @@ import { TIEMPOS, OPCIONES, sumar } from '../data/comidas';
         </button>
       }
     </div>
-    <p class="dim">{{ cuando[sel()] }}</p>
+    <p class="dim">{{ cuando()[sel()] }}</p>
 
     <div class="grid g4" style="margin-top:.6rem">
       <div class="stat"><span class="n">{{ objetivo(sel()).kcal | number }}</span><span class="l">kcal</span></div>
@@ -229,12 +230,20 @@ export class NutricionPage {
   tdee = TDEE_POR_DIA;
   alimentos = ALIMENTOS;
   tipos = ['ligero', 'medio', 'fuerte', 'grande'];
-  cuando: Record<string, string> = {
+  private cuandoBase: Record<string, string> = {
     ligero: 'Viernes: solo CrossFit y un trote suave.',
     medio: 'Lunes y miércoles: natación de 45 min más CrossFit.',
     fuerte: 'Martes, jueves y sábado: spinning con CrossFit, o la natación larga.',
     grande: 'Domingo: bici larga en ruta más el trote al bajar.',
   };
+  cuando = computed<Record<string, string>>(() => {
+    const n = this.plan.semanaActual().n;
+    if (!esViaje(n)) return this.cuandoBase;
+    return Object.fromEntries(this.tipos.map(t => [t, diasDe(n)
+      .filter(d => d.tipoDia === t)
+      .map(d => `${d.nombre}: ${d.sesiones.map(s => s.titulo).join(' + ') || 'descanso'}.`)
+      .join(' ')]));
+  });
 
   sel = signal<string>(this.plan.diaBaseHoy().tipoDia);
   alimentoSel = signal<string>(ALIMENTOS[0].nombre);
